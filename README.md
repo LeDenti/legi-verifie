@@ -21,7 +21,10 @@ its action bridge.
 2. Each day's fingerprints are sorted and reduced to one Merkle root (pairs hashed with
    SHA-256, odd node promoted).
 3. The root is written in the memo of a 1-drop testnet payment from
-   `rD1WDd7X4dEjaTDJ1UXPyBzUpiSiZbTGrX`, memo type `legi/racine/<day>`.
+   `rahtLBbNdRHKT7FfvxcRXPkzptGUAkd8Dh`, memo type `legi/racine/<day>`. (The testnet was reset on
+   26 November 2026; the former account `rD1WDd7X4dEjaTDJ1UXPyBzUpiSiZbTGrX` and its anchors no longer
+   exist, every root was re-anchored on 3 December 2026, and the 8-23 November roots also have an
+   Arweave copy: `qZRLrgFaw-RFCwJuXtmRArdCs8uOmndn7EFKpEgPJkc`.)
 4. The site publishes the day's fingerprints in blocks of 4,096 (`data/arbre/<day>/b<n>.bin`)
    and the block roots (`meta.json`). The browser downloads one block, rebuilds the whole
    path and compares it with the memo it reads on the ledger.

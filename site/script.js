@@ -6,13 +6,13 @@
 
 export const NODE = "wss://s.altnet.rippletest.net:51233";
 export const EXPLORER = "https://testnet.xrpl.org/transactions/";
-export const ANCHOR_ACCOUNT = "rD1WDd7X4dEjaTDJ1UXPyBzUpiSiZbTGrX";
+export const ANCHOR_ACCOUNT = "rahtLBbNdRHKT7FfvxcRXPkzptGUAkd8Dh"; // since 2026-12-03; the testnet reset of 2026-11-26 erased the former account rD1WDd7X4dEjaTDJ1UXPyBzUpiSiZbTGrX
 const OPEN_END = "2999-01-01";
 
 export const METHOD = {
   leaf: "Each article version is fingerprinted: SHA-256 of 'legi-ancrage/v1', its LEGIARTI id, its start date and its normalized text (DILA LEGI open data).",
   tree: "Each day's fingerprints are sorted and reduced to one Merkle root (pairs hashed with SHA-256, odd node promoted).",
-  anchor: "Each root is written once on the XRPL testnet, in the memo of a 1-drop payment from the anchoring account rD1WDd7X4dEjaTDJ1UXPyBzUpiSiZbTGrX.",
+  anchor: `Each root is written on the XRPL testnet, in the memo of a 1-drop payment from the anchoring account ${ANCHOR_ACCOUNT}. The testnet was reset on 26 November 2026, which erased the earlier anchors; every root was re-anchored on 3 December 2026, and the roots of 8-23 November also have a copy stored on Arweave on 24 November (transaction qZRLrgFaw-RFCwJuXtmRArdCs8uOmndn7EFKpEgPJkc).`,
   proof: "Verifying a version means rebuilding the path from its fingerprint to the day's root in this browser, then reading the anchoring transaction live and comparing the memo with that root.",
   meaning: "A valid proof shows this exact text was delivered by the DILA and anchored no later than the transaction's close time. Article 8 of the bonobo code: a rule not anchored before an act does not apply to that act.",
 };
