@@ -12,7 +12,8 @@ import { ScriptedModel } from "./scripted_model.mjs";
 
 const SITE = new URL("../", import.meta.url);
 const BASE = "http://localhost:8090";
-const { Page, Ledger, merklePath, foldPath, hex, unhex, inForceOn, fold, ANCHOR_ACCOUNT } = await import("../script.js");
+const { Page, Ledger, merklePath, foldPath, hex, unhex, inForceOn, fold } = await import("../script.js");
+const ANCHOR_ACCOUNT = JSON.parse(await readFile(new URL("data/ancrage.json", SITE), "utf8")).compte;
 const { registerActions } = await import("../site-actions.js");
 const { registerActions: registerBridge } = await import("../bridge/bridge-actions.js");
 

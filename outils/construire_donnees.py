@@ -63,6 +63,11 @@ def main():
     ancrages = {a["jour"]: a for a in lire_jsonl(os.path.join(SRC, "ancrages.jsonl"))}
     jours = sorted(j for j in racines if j in ancrages)
     print("jours ancrés :", jours, flush=True)
+    # Arweave copies of each day's root (optional) and testnet resets, both from legi-ancrage.
+    f_arweave = os.path.join(SRC, "arweave.jsonl")
+    arweave = {x["jour"]: x for x in lire_jsonl(f_arweave)} if os.path.exists(f_arweave) else {}
+    f_reinit = os.path.join(SRC, "reinitialisations.jsonl")
+    reinits = lire_jsonl(f_reinit) if os.path.exists(f_reinit) else []
 
     numeros = {}
     with open(NUMS, encoding="utf-8") as f:
@@ -105,10 +110,11 @@ def main():
             "racinesBlocs": [x.hex() for x in racines_blocs], "racine": r,
             "tx": a["tx"], "ledger": a["ledger_index"], "compte": a["compte"],
             "memoType": a["memo_type"], "clos": a["date_ledger"], "reseau": a["reseau"],
+            "arweave": (arweave.get(jour) or {}).get("id") if (arweave.get(jour) or {}).get("racine") == r else None,
         }
         with open(os.path.join(dossier, "meta.json"), "w") as w:
             json.dump(meta, w, separators=(",", ":"))
-        liste_jours.append({k: meta[k] for k in ("jour", "feuilles", "racine", "tx", "ledger", "clos")})
+        liste_jours.append({k: meta[k] for k in ("jour", "feuilles", "racine", "tx", "ledger", "clos", "compte", "arweave")})
         print(f"{jour}: {len(feuilles)} leaves, {len(racines_blocs)} blocks, root OK", flush=True)
 
         for i, c in enumerate(lignes):
@@ -133,6 +139,20 @@ def main():
         json.dump(sorted(codes.values(), key=lambda c: c["titre"]), w, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(OUT, "jours.json"), "w") as w:
         json.dump(liste_jours, w, separators=(",", ":"))
+    # The anchoring account the site checks against, published with the data: after a testnet reset
+    # legi-ancrage re-anchors from a new account, and the site follows without a code change.
+    comptes = sorted({d["compte"] for d in liste_jours})
+    if len(comptes) != 1:
+        sys.exit(f"published days use several anchoring accounts: {comptes} (re-anchor them all first)")
+    ancrage = {
+        "reseau": liste_jours[-1]["reseau"] if "reseau" in liste_jours[-1] else ancrages[jours[-1]]["reseau"],
+        "compte": comptes[0],
+        "comptesEffaces": [x["ancien_ancreur"] for x in reinits],
+        "reinitialisations": [{"constateLe": x["constate_le"], "ancien": x["ancien_ancreur"], "nouveau": x["nouvel_ancreur"]} for x in reinits],
+        "joursAvecCopieArweave": sum(1 for d in liste_jours if d.get("arweave")),
+    }
+    with open(os.path.join(OUT, "ancrage.json"), "w") as w:
+        json.dump(ancrage, w, ensure_ascii=False, separators=(",", ":"))
     print(f"{sum(len(v) for v in shards.values())} rows, {len(shards)} shards, {len(codes)} codes", flush=True)
 
 

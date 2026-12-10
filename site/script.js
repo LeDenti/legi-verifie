@@ -6,13 +6,13 @@
 
 export const NODE = "wss://s.altnet.rippletest.net:51233";
 export const EXPLORER = "https://testnet.xrpl.org/transactions/";
-export const ANCHOR_ACCOUNT = "rahtLBbNdRHKT7FfvxcRXPkzptGUAkd8Dh"; // since 2026-12-03; the testnet reset of 2026-11-26 erased the former account rD1WDd7X4dEjaTDJ1UXPyBzUpiSiZbTGrX
+export const ARWEAVE = "https://arweave.net/";
 const OPEN_END = "2999-01-01";
 
 export const METHOD = {
   leaf: "Each article version is fingerprinted: SHA-256 of 'legi-ancrage/v1', its LEGIARTI id, its start date and its normalized text (DILA LEGI open data).",
   tree: "Each day's fingerprints are sorted and reduced to one Merkle root (pairs hashed with SHA-256, odd node promoted).",
-  anchor: `Each root is written on the XRPL testnet, in the memo of a 1-drop payment from the anchoring account ${ANCHOR_ACCOUNT}. The testnet was reset on 26 November 2026, which erased the earlier anchors; every root was re-anchored on 3 December 2026, and the roots of 8-23 November also have a copy stored on Arweave on 24 November (transaction qZRLrgFaw-RFCwJuXtmRArdCs8uOmndn7EFKpEgPJkc).`,
+  anchor: "Each root is written on the XRPL testnet, in the memo of a 1-drop payment from the anchoring account published in data/ancrage.json. If the testnet is reset, every root is re-anchored from a new account and the reset is listed in that file; each day's root is also copied to Arweave, which keeps its original date.",
   proof: "Verifying a version means rebuilding the path from its fingerprint to the day's root in this browser, then reading the anchoring transaction live and comparing the memo with that root.",
   meaning: "A valid proof shows this exact text was delivered by the DILA and anchored no later than the transaction's close time. Article 8 of the bonobo code: a rule not anchored before an act does not apply to that act.",
 };
@@ -131,6 +131,12 @@ export class Page {
     this.version = 0;
   }
 
+  /** The anchoring account and testnet resets, published with the data (data/ancrage.json). */
+  async anchor() {
+    if (!this._anchor) this._anchor = await this.json("data/ancrage.json");
+    return this._anchor;
+  }
+
   async json(path) {
     if (!this.cache.has(path)) {
       this.cache.set(path, (async () => {
@@ -246,6 +252,7 @@ export class Page {
     const row = day ? all.find((v) => v.day === day) : all.sort((a, b) => a.day.localeCompare(b.day))[0];
     if (!row) return { ok: false, reason: `That version was not delivered on ${day}.` };
     const meta = await this.json(`data/arbre/${row.day}/meta.json`);
+    const anchor = await this.anchor();
     const b = Math.floor(row.index / meta.bloc);
     const block = await this.bytes(`data/arbre/${row.day}/b${b}.bin`);
     const leaves = [];
@@ -267,7 +274,7 @@ export class Page {
     const checks = {
       pathLeadsToRoot: rebuilt === meta.racine,
       transactionValidated: onLedger.validated === true && onLedger.result === "tesSUCCESS",
-      sentByAnchorAccount: onLedger.account === ANCHOR_ACCOUNT,
+      sentByAnchorAccount: onLedger.account === anchor.compte && meta.compte === anchor.compte,
       memoTypeMatchesDay: onLedger.memoType === `legi/racine/${row.day}`,
       memoDataEqualsRoot: (onLedger.memoData || "").toLowerCase() === rebuilt,
     };
@@ -290,6 +297,9 @@ export class Page {
       ledger: onLedger.ledger,
       closeTime: onLedger.closeTime,
       link: EXPLORER + meta.tx,
+      anchorAccount: anchor.compte,
+      arweave: meta.arweave || null,
+      arweaveLink: meta.arweave ? ARWEAVE + meta.arweave : null,
       checks,
     };
   }
@@ -406,6 +416,14 @@ export class Page {
     a.rel = "noopener";
     a.textContent = "Open the anchoring transaction";
     p.append(h, s, a);
+    if (proof.arweaveLink) {
+      const w = d.createElement("a");
+      w.href = proof.arweaveLink;
+      w.target = "_blank";
+      w.rel = "noopener";
+      w.textContent = "Arweave copy of this day's root";
+      p.append(d.createTextNode(" · "), w);
+    }
   }
 }
 
